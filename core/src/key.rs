@@ -15,19 +15,46 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 //! Definitions related to different types of keys and other cryptographic artifacts.
-use crate::ag_verr;
-use crate::error::{Error, ErrorCode};
+use crate::arc;
+use crate::error::Error;
 use crate::traits::Rng;
 use crate::FallibleAllocExt;
+use crate::{ag_err, ag_verr};
 use alloc::vec::Vec;
+use authgraph_wire as wire;
 use coset::{
     cbor, cbor::value::Value, iana, AsCborValue, CborSerializable, CoseError, CoseKey, Label,
 };
+use wire::ErrorCode;
 use zeroize::ZeroizeOnDrop;
+
+pub use wire::Key;
+
+/// Length of an AES 256-bits key in bytes
+pub const AES_256_KEY_LEN: usize = 32;
+
+/// Length of a SHA 256 digest in bytes
+pub const SHA_256_LEN: usize = 32;
 
 /// AES key of 256 bits
 #[derive(Clone, ZeroizeOnDrop)]
-pub struct AesKey(pub [u8; 32]);
+pub struct AesKey(pub [u8; AES_256_KEY_LEN]);
+
+impl TryFrom<arc::ArcPayload> for AesKey {
+    type Error = Error;
+    fn try_from(payload: arc::ArcPayload) -> Result<AesKey, Self::Error> {
+        if payload.0.len() != AES_256_KEY_LEN {
+            return Err(ag_err!(
+                InvalidSharedKeyArcs,
+                "payload key has invalid length: {}",
+                payload.0.len()
+            ));
+        }
+        let mut key = AesKey([0; AES_256_KEY_LEN]);
+        key.0.copy_from_slice(&payload.0);
+        Ok(key)
+    }
+}
 
 /// Size (in bytes) of a curve 25519 private key.
 pub const CURVE25519_PRIV_KEY_LEN: usize = 32;
@@ -72,7 +99,7 @@ pub struct Nonce16(pub [u8; 16]);
 
 impl Nonce16 {
     /// Create a random nonce of 16 bytes
-    pub fn new(rng: &mut dyn Rng) -> Self {
+    pub fn new(rng: &dyn Rng) -> Self {
         let mut nonce = Nonce16([0u8; 16]);
         rng.fill_bytes(&mut nonce.0);
         nonce
@@ -84,10 +111,22 @@ pub struct Nonce12(pub [u8; 12]);
 
 impl Nonce12 {
     /// Create a random nonce of 12 bytes
-    pub fn new(rng: &mut dyn Rng) -> Self {
+    pub fn new(rng: &dyn Rng) -> Self {
         let mut nonce = Nonce12([0u8; 12]);
         rng.fill_bytes(&mut nonce.0);
         nonce
+    }
+}
+
+impl TryFrom<&[u8]> for Nonce12 {
+    type Error = Error;
+    fn try_from(v: &[u8]) -> Result<Self, Self::Error> {
+        if v.len() != 12 {
+            return Err(ag_err!(InvalidSharedKeyArcs, "nonce has invalid length: {}", v.len()));
+        }
+        let mut nonce = Nonce12([0; 12]);
+        nonce.0.copy_from_slice(v);
+        Ok(nonce)
     }
 }
 
@@ -106,7 +145,7 @@ pub enum EcSignKey {
 }
 
 /// Variants of EC public key used to verify signature
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum EcVerifyKey {
     /// On curve Ed25519
     Ed25519(CoseKey),
@@ -144,7 +183,7 @@ pub struct HmacKey(pub [u8; 32]);
 
 /// Identity of an AuthGraph participant. The CDDL is listed in hardware/interfaces/security/
 /// authgraph/aidl/android/hardware/security/Identity.cddl
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Identity {
     /// Version of the cddl
     pub version: i32,
@@ -157,7 +196,7 @@ pub struct Identity {
 /// Certificate chain containing the public signing key. The CDDL is listed in
 /// hardware/interfaces/security/authgraph/aidl/android/hardware/security/
 /// authgraph/ExplicitKeyDiceCertChain.cddl
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct CertChain {
     /// Version of the cddl
     pub version: i32,
@@ -170,13 +209,13 @@ pub struct CertChain {
 
 /// An entry in the certificate chain.
 /// TODO: add methods for CBOR encoding/decoding
-#[derive(Clone)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct DiceChainEntry(pub Vec<u8>);
 
 /// Identity verification policy specifying how to validate the certificate chain. The CDDL is
 /// listed in hardware/interfaces/security/authgraph/aidl/android/hardware/security/authgraph/
 /// DicePolicy.cddl
-#[derive(Clone)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct Policy(pub Vec<u8>);
 
 /// The output of identity verification.
@@ -189,17 +228,6 @@ pub enum IdentityVerificationDecision {
     /// The latest certificate chain is allowed by the identity verification policy and the identity
     /// owner is updated
     Updated,
-}
-
-/// General representation of a key. If the key is a symmetric key, it is encrypted in an arc where
-/// the encryption key is the per-boot key. If it is an asymmetric key, public key is included along
-/// with the private key encrypted an arc from the per-boot-key.
-pub struct Key {
-    /// Public key, as a CBOR encoded COSE key [RFC9052 s7]
-    pub pub_key: Option<Vec<u8>>,
-    /// Secret key encrypted in an arc from the per-boot key. The CDDL of an arc is listed in
-    /// hardware/interfaces/security/authgraph/aidl/android/hardware/security/authgraph/Arc.cddl
-    pub arc_from_pbk: Option<Vec<u8>>,
 }
 
 /// The structure containing the inputs for the `salt` used in extracting a pseudo random key

@@ -18,17 +18,19 @@
 use crate::ossl;
 use authgraph_core::{
     ag_err,
-    error::{Error, ErrorCode},
+    error::Error,
     key::{AesKey, Nonce12},
     traits::AesGcm,
     vec_try, FallibleAllocExt,
 };
+use authgraph_wire::ErrorCode;
 use openssl::symm::{Cipher, Crypter, Mode};
 
 /// Tag size for AES-GCM-256.
 const TAG_LEN: usize = 16;
 
 /// BoringSSL-based implementation of the [`AesGcm`] trait.
+#[derive(Clone)]
 pub struct BoringAes;
 
 impl AesGcm for BoringAes {
@@ -78,5 +80,8 @@ impl AesGcm for BoringAes {
         pt.truncate(count);
 
         Ok(pt)
+    }
+    fn box_clone(&self) -> Box<dyn AesGcm> {
+        Box::new(self.clone())
     }
 }

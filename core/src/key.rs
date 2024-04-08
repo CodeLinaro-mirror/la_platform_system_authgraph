@@ -192,6 +192,14 @@ impl EcVerifyKey {
         }
     }
 
+    /// Similar to `get_key()`, return the `CoseKey` contained in any variant of this enum
+    /// (but by reference).
+    pub fn get_key_ref(&self) -> &CoseKey {
+        match self {
+            EcVerifyKey::Ed25519(k) | EcVerifyKey::P256(k) | EcVerifyKey::P384(k) => k,
+        }
+    }
+
     /// Validate whether the CoseKey is in the expected canonical form as per the spec.
     pub fn is_canonicalized(&self) -> bool {
         let mut expected = self.clone();
@@ -624,7 +632,7 @@ impl AsCborValue for DiceChainEntry {
     fn from_cbor_value(value: Value) -> Result<Self, CoseError> {
         let signature = CoseSign1::from_cbor_value(value)?;
         let payload = DiceChainEntryPayload::from_slice(
-            &signature.payload.clone().ok_or(CoseError::EncodeFailed)?,
+            signature.payload.as_ref().ok_or(CoseError::EncodeFailed)?,
         )?;
         Ok(DiceChainEntry { signature, payload })
     }

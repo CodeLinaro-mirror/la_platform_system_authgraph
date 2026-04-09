@@ -49,7 +49,7 @@ macro_rules! ag_err {
 /// E.g. use: `ag_verr!(rc, "some {} format", arg)`.
 #[macro_export]
 macro_rules! ag_verr {
-    { $error_code:expr, $($arg:tt)+ } => {
+    { $error_code:expr_2021, $($arg:tt)+ } => {
           Error($error_code,
                 alloc::format!("{}:{}: {}", file!(), line!(), format_args!($($arg)+))) };
 }

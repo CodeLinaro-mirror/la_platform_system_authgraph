@@ -74,7 +74,7 @@ pub fn vec_try_fill_with_alloc_err<T: Clone>(
 /// Macro to allocate a `Vec<T>` with the given length reserved, detecting allocation failure.
 #[macro_export]
 macro_rules! vec_try_with_capacity {
-    { $len:expr } => {
+    { $len:expr_2021 } => {
         {
             let mut v = alloc::vec::Vec::new();
             v.try_reserve($len).map(|_| v)
@@ -85,7 +85,7 @@ macro_rules! vec_try_with_capacity {
 /// Macro that mimics `vec![value; size]` but which detects allocation failure.
 #[macro_export]
 macro_rules! vec_try {
-    { $elem:expr ; $len:expr } => {
+    { $elem:expr_2021 ; $len:expr_2021 } => {
         $crate::vec_try_fill_with_alloc_err($elem, $len)
     };
 }

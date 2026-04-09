@@ -790,7 +790,7 @@ pub fn extract_nonce(protected_headers: &[(Label, Value)]) -> Result<Nonce16, Er
     for (label, val) in protected_headers {
         if *label == arc::KE_NONCE {
             match val {
-                Value::Bytes(ref b) => {
+                Value::Bytes(b) => {
                     return Ok(Nonce16(b.clone().try_into().map_err(|e| {
                         ag_err!(
                             InvalidPrivKeyArcInKey,

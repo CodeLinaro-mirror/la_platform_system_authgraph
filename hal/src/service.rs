@@ -93,7 +93,7 @@ impl<T: SerializedChannel + 'static> AuthGraphService<T> {
 
 /// Macro to extract a specific variant from a [`PerformOpRsp`].
 macro_rules! require_op_rsp {
-    { $rsp:expr => $variant:ident } => {
+    { $rsp:expr_2021 => $variant:ident } => {
         match $rsp {
             PerformOpRsp::$variant(rsp) => Ok(rsp),
             _ => Err(failed_cbor(CborError::UnexpectedItem("wrong rsp code", "rsp code"))),

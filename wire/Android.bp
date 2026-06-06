@@ -33,31 +33,9 @@ rust_library {
         "libauthgraph_derive",
         "libenumn",
     ],
-}
-
-// _nostd variant of the build target, to help vendors who use Soong to
-// build for their secure environments.
-rust_library_rlib {
-    name: "libauthgraph_wire_nostd",
-    crate_name: "authgraph_wire",
-    srcs: ["src/lib.rs"],
-    vendor_available: true,
-    edition: "2021",
-    lints: "android",
-    rustlibs: [
-        "libciborium_nostd",
-        "libciborium_io_nostd",
-    ],
-    proc_macros: [
-        "libauthgraph_derive",
-        "libenumn",
-    ],
-    prefer_rlib: true,
-    no_stdlibs: true,
-    stdlibs: [
-        "libcompiler_builtins.rust_sysroot",
-        "libcore.rust_sysroot",
-    ],
+    no_std: {
+        enabled: true,
+    },
 }
 
 rust_test {

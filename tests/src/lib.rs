@@ -885,7 +885,7 @@ pub fn validate_identity<E: EcDsa>(ecdsa: &E) {
 /// Return the private signing key corresponding to the public signing key.
 pub fn create_identity(dice_chain_len: usize) -> Result<(EcSignKey, Vec<u8>), Error> {
     let pvt_key_seed = diced_open_dice::derive_cdi_private_key_seed(&UDS).unwrap();
-    let (root_pub_key, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+    let (root_pub_key, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
         .expect("failed to create key pair from seed.");
     let root_pub_cose_key = CoseKey {
         kty: KeyType::Assigned(iana::KeyType::OKP),
@@ -971,7 +971,7 @@ pub fn create_identity(dice_chain_len: usize) -> Result<(EcSignKey, Vec<u8>), Er
         ]);
         let pvt_key_seed =
             diced_open_dice::derive_cdi_private_key_seed(&cdi_values_1.cdi_attest).unwrap();
-        let (_, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+        let (_, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
             .expect("failed to create key pair from seed.");
         let pvt_key: [u8; CURVE25519_PRIV_KEY_LEN] =
             pvt_key.as_array()[0..CURVE25519_PRIV_KEY_LEN].try_into().map_err(|e| {
@@ -1040,7 +1040,7 @@ pub fn create_identity(dice_chain_len: usize) -> Result<(EcSignKey, Vec<u8>), Er
         ]);
         let pvt_key_seed =
             diced_open_dice::derive_cdi_private_key_seed(&cdi_values_2.cdi_attest).unwrap();
-        let (_, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+        let (_, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
             .expect("failed to create key pair from seed.");
         let pvt_key: [u8; CURVE25519_PRIV_KEY_LEN] =
             pvt_key.as_array()[0..CURVE25519_PRIV_KEY_LEN].try_into().map_err(|e| {
@@ -1103,7 +1103,7 @@ pub fn create_identity(dice_chain_len: usize) -> Result<(EcSignKey, Vec<u8>), Er
         ]);
         let pvt_key_seed =
             diced_open_dice::derive_cdi_private_key_seed(&cdi_values_3.cdi_attest).unwrap();
-        let (_, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+        let (_, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
             .expect("failed to create key pair from seed.");
         let pvt_key: [u8; CURVE25519_PRIV_KEY_LEN] =
             pvt_key.as_array()[0..CURVE25519_PRIV_KEY_LEN].try_into().map_err(|e| {
@@ -1167,7 +1167,7 @@ pub fn create_identity(dice_chain_len: usize) -> Result<(EcSignKey, Vec<u8>), Er
         ]);
         let pvt_key_seed =
             diced_open_dice::derive_cdi_private_key_seed(&cdi_values_4.cdi_attest).unwrap();
-        let (_, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+        let (_, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
             .expect("failed to create key pair from seed.");
         let pvt_key: [u8; CURVE25519_PRIV_KEY_LEN] =
             pvt_key.as_array()[0..CURVE25519_PRIV_KEY_LEN].try_into().map_err(|e| {
@@ -1232,7 +1232,7 @@ pub fn create_identity(dice_chain_len: usize) -> Result<(EcSignKey, Vec<u8>), Er
         ]);
         let pvt_key_seed =
             diced_open_dice::derive_cdi_private_key_seed(&cdi_values_5.cdi_attest).unwrap();
-        let (_, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+        let (_, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
             .expect("failed to create key pair from seed.");
         let pvt_key: [u8; CURVE25519_PRIV_KEY_LEN] =
             pvt_key.as_array()[0..CURVE25519_PRIV_KEY_LEN].try_into().map_err(|e| {
@@ -1260,15 +1260,19 @@ pub fn test_example_identity_validate<E: EcDsa>(ecdsa: &E) {
     identity.validate(ecdsa).expect("identity did not validate");
 }
 
-/// This is a util method for writing tests related to the instance identifier in the vm entry of a
-/// pvm DICE chain. Returns the leaf private signing key, leaf CDI values and the sample DICE chain.
+/// This is a util method for writing tests for a pvm DICE chain. Returns the leaf private
+/// signing key, leaf CDI values and the sample DICE chain.
+/// If dice chain mode is requested to be normal, set mode=Normal in all certificates, otherwise,
+/// set a different mode in some of the certificates.
 pub fn create_dice_cert_chain_for_guest_os(
     instance_hash_for_vm_entry: Option<[u8; 64]>,
     security_version: u64,
+    is_dice_chain_mode_normal: bool,
 ) -> (EcSignKey, CdiValues, Vec<u8>) {
     let pvt_key_seed = diced_open_dice::derive_cdi_private_key_seed(&UDS).unwrap();
-    let (root_pub_key, _pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
-        .expect("failed to create key pair from seed.");
+    let (root_pub_key, _pvt_key) =
+        diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
+            .expect("failed to create key pair from seed.");
     let root_pub_cose_key = CoseKey {
         kty: KeyType::Assigned(iana::KeyType::OKP),
         alg: Some(Algorithm::Assigned(iana::Algorithm::EdDSA)),
@@ -1320,7 +1324,11 @@ pub fn create_dice_cert_chain_for_guest_os(
         CODE_HASH_TRUSTY,
         diced_open_dice::Config::Descriptor(config_descriptor_1.as_slice()),
         AUTHORITY_HASH_TRUSTY,
-        diced_open_dice::DiceMode::kDiceModeDebug,
+        if is_dice_chain_mode_normal {
+            diced_open_dice::DiceMode::kDiceModeNormal
+        } else {
+            diced_open_dice::DiceMode::kDiceModeDebug
+        },
         HIDDEN_TRUSTY,
     );
     let (cdi_values_1, cert_1) = diced_open_dice::retry_dice_main_flow(&UDS, &UDS, &input_values_1)
@@ -1362,7 +1370,7 @@ pub fn create_dice_cert_chain_for_guest_os(
         CODE_HASH_ABL,
         diced_open_dice::Config::Descriptor(config_descriptor_2.as_slice()),
         AUTHORITY_HASH_ABL,
-        diced_open_dice::DiceMode::kDiceModeDebug,
+        diced_open_dice::DiceMode::kDiceModeNormal,
         HIDDEN_ABL,
     );
 
@@ -1408,7 +1416,7 @@ pub fn create_dice_cert_chain_for_guest_os(
         CODE_HASH_PVMFW,
         diced_open_dice::Config::Descriptor(config_descriptor_3.as_slice()),
         AUTHORITY_HASH_PVMFW,
-        diced_open_dice::DiceMode::kDiceModeDebug,
+        diced_open_dice::DiceMode::kDiceModeNormal,
         HIDDEN_PVMFW,
     );
 
@@ -1459,7 +1467,11 @@ pub fn create_dice_cert_chain_for_guest_os(
         CODE_HASH_VM,
         diced_open_dice::Config::Descriptor(config_descriptor_4.as_slice()),
         AUTHORITY_HASH_VM,
-        diced_open_dice::DiceMode::kDiceModeDebug,
+        if is_dice_chain_mode_normal {
+            diced_open_dice::DiceMode::kDiceModeNormal
+        } else {
+            diced_open_dice::DiceMode::kDiceModeDebug
+        },
         HIDDEN_VM,
     );
 
@@ -1480,7 +1492,7 @@ pub fn create_dice_cert_chain_for_guest_os(
     ]);
     let pvt_key_seed =
         diced_open_dice::derive_cdi_private_key_seed(&cdi_values_4.cdi_attest).unwrap();
-    let (_, pvt_key) = diced_open_dice::keypair_from_seed(pvt_key_seed.as_array())
+    let (_, pvt_key) = diced_open_dice::keypair_from_seed(None, pvt_key_seed.as_array())
         .expect("failed to create key pair from seed.");
     let pvt_key: [u8; CURVE25519_PRIV_KEY_LEN] = pvt_key.as_array()[0..CURVE25519_PRIV_KEY_LEN]
         .try_into()
@@ -1494,7 +1506,7 @@ pub fn create_dice_cert_chain_for_guest_os(
 
 /// Helper function for testing which derives child DICE artifacts and creates a certificate
 pub fn create_dice_leaf_cert(
-    parent_cdi_values: CdiValues,
+    parent_cdi_values: &CdiValues,
     component_name: &str,
     security_version: u64,
 ) -> Vec<u8> {

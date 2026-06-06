@@ -37,7 +37,7 @@ use authgraph_core::traits;
 /// Requires local `use authgraph_core::{Error, ag_err}`.
 #[macro_export]
 macro_rules! ossl {
-    { $e:expr } => {
+    { $e:expr_2021 } => {
         $e.map_err(|err| authgraph_core::error::Error(
             authgraph_wire::ErrorCode::InternalError,
             format!(concat!("failed to perform: ", stringify!($e), ": {:?}"), err)
